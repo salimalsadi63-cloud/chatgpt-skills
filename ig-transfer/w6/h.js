@@ -1,0 +1,22 @@
+window.W=ms=>new Promise(r=>setTimeout(r,ms));
+window.wf=async(f,t=15000)=>{const s=Date.now();while(Date.now()-s<t){const x=f();if(x)return x;await W(200)}throw Error('timeout '+f)};
+window.getf=k=>new Promise((r,j)=>{const q=indexedDB.open('sdx_en',1);q.onsuccess=()=>{const g=q.result.transaction('f').objectStore('f').get(k);g.onsuccess=()=>{q.result.close();r(g.result)}};q.onerror=j});
+window.btn=re=>[...document.querySelectorAll('[role=button],button')].find(b=>re.test((b.innerText||'').trim())&&b.getBoundingClientRect().width>0);
+window.R='';
+window.done=()=>JSON.parse(localStorage.sdx_done||'[]');
+window.cap=async t=>{const e=document.querySelector('[contenteditable=true][role=textbox]');e.focus();await W(200);const L=t.split('\n');for(let i=0;i<L.length;i++){if(L[i])document.execCommand('insertText',false,L[i]);if(i<L.length-1)e.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true,cancelable:true}));await W(60)}await W(400);const s=x=>x.replace(/\s+/g,'');if(s(e.innerText)!=s(t))throw Error('CAP DIFF '+e.innerText.length+' '+t.length)};
+window.prep=async()=>{if(localStorage.sdx_busy)throw Error('busy '+localStorage.sdx_busy);
+const P=JSON.parse(await (await getf('plan.json')).text());const x=window.X=P.find(p=>!done().includes(p.k));if(!x)throw Error('ALL DONE');
+const s=await wf(()=>[...document.querySelectorAll('svg[aria-label]')].find(e=>/^(New post|Create|Post)$/.test(e.getAttribute('aria-label'))));s.closest('a,[role=link],[role=button]').click();await W(1300);
+const inp=await wf(()=>[...document.querySelectorAll('input[type=file]')].find(i=>/mp4/.test(i.accept)));const d=new DataTransfer();for(const n of x.f){const b=await getf(n);if(!b)throw Error('nofile '+n);d.items.add(new File([b],n,{type:b.type}))}inp.files=d.files;inp.dispatchEvent(new Event('change',{bubbles:true}));
+await wf(()=>btn(/^Next$/));await W(1300);
+(await wf(()=>[...document.querySelectorAll('svg[aria-label]')].find(e=>/crop/i.test(e.getAttribute('aria-label'))))).closest('button,[role=button]').click();(await wf(()=>btn(/^Original$/),5000)).click();await W(700);btn(/^Next$/).click();await W(2000);btn(/^Next$/).click();
+await wf(()=>document.querySelector('[contenteditable=true][role=textbox]'));await W(500);await cap(x.c);
+const l=[...document.querySelectorAll('span,div')].filter(e=>!e.children.length&&e.innerText=='Schedule content').pop();let p=l;while(p&&!p.querySelector('input[type=checkbox],[role=switch]'))p=p.parentElement;p.querySelector('input[type=checkbox],[role=switch]').click();await W(1000);
+(await wf(()=>[...document.querySelectorAll('[role=combobox],[role=button],button')].find(e=>/^(ma|di|wo|do|vr|za|zo) \d+ \w+ 202[67]$/.test((e.innerText||'').trim())))).click();await wf(()=>document.querySelector('[role=gridcell]'));await W(300);
+const n=[...document.querySelectorAll('svg[aria-label],[aria-label]')].find(e=>/next month|volgende/i.test(e.getAttribute('aria-label')));if(!/jan\w* 2027/i.test(document.querySelector('[role=grid]').parentElement.innerText)){(n.closest('[role=button],button')||n).click();await W(700)}
+const c=[...document.querySelectorAll('[role=gridcell]')].filter(e=>e.innerText.trim()==String(x.day)&&!e.disabled&&e.getAttribute('aria-disabled')!='true');c[0].click();await W(700);document.querySelector('[role=spinbutton][aria-label=Hours]').focus();return x.k+' '+x.time.slice(0,2)};
+window.mm=()=>{document.querySelector('[role=spinbutton][aria-label=Minutes]').focus();return 1};
+window.go=async()=>{await W(400);const q=n=>(document.querySelector('[role=spinbutton][aria-label='+n+']').getAttribute('aria-valuenow')||'').padStart(2,'0');const t=q('Hours')+':'+q('Minutes');const ok=[...document.querySelectorAll('span,div')].some(e=>!e.children.length&&e.innerText&&e.innerText.trim()==X.date);if(!ok||t!=X.time)throw Error('MISMATCH '+X.date+' '+ok+' '+t);
+localStorage.sdx_busy=X.k;R='busy';btn(/^Schedule$/).click();
+wf(()=>{const b=document.body.innerText;return /couldn.t be scheduled|could not be scheduled|try again/i.test(b)?'FAIL':/has been scheduled|was scheduled|reel scheduled|post scheduled/i.test(b)?'OK':null},100000).then(async r=>{if(r=='OK'){localStorage.sdx_done=JSON.stringify([...done(),X.k]);localStorage.removeItem('sdx_busy');await W(600);R='OK '+X.k;btn(/^Done$/).click()}else R='FAIL '+X.k},e=>R=e.message);return X.k+' '+X.date+' '+t};
