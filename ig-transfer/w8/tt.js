@@ -1,0 +1,26 @@
+window.W=ms=>new Promise(r=>setTimeout(r,ms));window.PL=JSON.parse(localStorage.sdx_plan);
+window.getf=async k=>{const p=PL.find(x=>x.k==k);const d=await new Promise((r,j)=>{const q=indexedDB.open('sdx_en',1);q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});const b=await new Promise(r=>{const q=d.transaction('f').objectStore('f').get(p.f[0]);q.onsuccess=()=>r(q.result)});d.close();if(!b)throw Error('no file '+k);return new File([b],k+'.mp4',{type:'video/mp4'})};
+window.up=async k=>{const f=await getf(k);const i=document.querySelector('input[type=file]');const t=new DataTransfer();t.items.add(f);i.files=t.files;i.dispatchEvent(new Event('change',{bubbles:true}));return k+f.size};
+window.cap=async t=>{const e=document.querySelector('.public-DraftEditor-content');e.focus();await W(200);document.execCommand('selectAll');await W(200);const d=new DataTransfer();d.setData('text/plain',t);e.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}));await W(900);return e.innerText};
+window.TD=()=>JSON.parse(localStorage.sdx_tt||'[]');
+window.wf=async(f,n=150)=>{for(let i=0;i<n;i++){const x=f();if(x)return x;await W(200)}throw Error('timeout '+f)};
+window.btn=t=>[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==t&&b.offsetParent);
+window.cb=t=>[...document.querySelectorAll('input[type=checkbox]')].find(b=>{let p=b;while(p&&p.innerText.trim().length<4)p=p.parentElement;return p&&p.innerText.trim().startsWith(t)});
+window.on=async t=>{const c=await wf(()=>cb(t),20);if(!c.checked)c.click();await W(500);const b=btn('Turn on');if(b){b.click();await W(600)}if(!cb(t).checked)throw Error('switch '+t)};
+window.Z=x=>x.replace(/\s+/g,'');window.rad=v=>document.querySelector('input[type=radio][value='+v+']');
+window.pv=()=>[...document.querySelectorAll('.scheduled-picker .Picker__trigger')];
+window.sd=async(day,mon,t)=>{rad('schedule').click();await W(500);const al=btn('Allow');if(al){al.click();await W(500)}await wf(()=>pv().length==2,30);pv()[0].click();const P=await wf(()=>document.querySelector('.DatePicker__panel'),20);for(let i=0;i<3&&P.querySelector('.DatePicker__titleMonth').innerText!=mon;i++){P.querySelector('[aria-label="Next month"]').click();await W(400)}const want=mon.slice(0,3)+' '+day+', '+(mon=='January'?2027:2026);const n=[...P.querySelectorAll('*')].filter(x=>!x.children.length&&x.textContent.trim()==day);const c=(Number(day)>15?n.at(-1):n[0]);c.click();await W(500);if(pv()[0].innerText.trim()!=want)throw Error('DATE '+pv()[0].innerText+' '+n.length);if(!document.querySelector('.TimePicker__wheel'))pv()[1].click();await wf(()=>document.querySelector('.TimePicker__wheel'),20);const col=i=>document.querySelectorAll('.TimePicker__column')[i];const [h,m]=t.split(':');[...col(0).querySelectorAll('button')].find(b=>b.textContent==h).click();await W(500);[...col(1).querySelectorAll('button')].find(b=>b.textContent==m).click();await W(500);pv()[1].click();await W(300);if(pv()[1].innerText.trim()!=t||pv()[0].innerText.trim()!=want)throw Error('TIME '+pv()[1].innerText);window.WHEN=want+' '+t;return WHEN};
+window.prep=async(k,s)=>{if(TD().includes(k))throw Error('done '+k);window.K=k;const p=PL.find(x=>x.k==k);
+ await up(k);await wf(()=>/Uploaded/.test(document.body.innerText)&&document.querySelector('.public-DraftEditor-content'));await W(800);
+ const ca=btn('Turn on');if(ca)btn('Cancel').click();await W(300);
+ const r=await cap(p.c);if(Z(r)!=Z(p.c))throw Error('CAP');
+ document.activeElement.blur();const sm=btn('Show more');if(sm){sm.click();await W(400)}
+ await on('Disclose post content');await on('Your brand');
+ const x=await sd(...s);window.READY=k;return k+' '+x+' '+chk()};
+window.chk=()=>['Disclose post content','Your brand','AI-generated content','Branded content','Comment'].map(t=>t.slice(0,9)+(cb(t)?+cb(t).checked:'?')).join(',');
+window.go=async()=>{const p=PL.find(x=>x.k==K);if(READY!=K||Z(document.querySelector('.public-DraftEditor-content').innerText)!=Z(p.c)||pv()[1].innerText.trim()!='16:00')throw Error('GO');
+ localStorage.sdx_try=K;document.querySelector('[data-e2e=post_video_button]').click();READY='';await W(4000)};
+window.mark=async()=>{await wf(()=>location.pathname.endsWith('/content'),100);localStorage.sdx_tt=JSON.stringify([...new Set([...TD(),localStorage.sdx_try])]);return TD().length};
+window.nx=async(k,s)=>{[...document.querySelectorAll('button')].find(b=>b.innerText.trim()=='Upload').click();await wf(()=>location.pathname.endsWith('/upload')&&document.querySelector('input[type=file]'));await W(1200);return prep(k,s)};
+window.J={};window.step=(c,n,s)=>J[c]||(J[c]=(async()=>{if(K!=c)throw Error('K '+K);await go();const m=await mark();return m+' '+(n?await nx(n,s):'end')})());
+window.Q=PL.map(p=>[p.k,[String(p.day),p.m,p.time]]);window.auto=async()=>{const i=Q.findIndex(q=>q[0]==K);const n=Q[i+1];return step(K,n&&n[0],n&&n[1])};
